@@ -1,44 +1,48 @@
 <div align="center">
 
+<a href="setup/assets/icon-256.png"><img src="setup/assets/icon-256.png" width="96" alt="HQ Watchman icon"></a>
+
 # HQ Watchman
 
-**Telegram bot that tells its owner about GitHub, Steam guide and Steam game events**
-<br>
-**Telegram-бот, который сообщает владельцу о событиях GitHub, руководств и игр Steam**
+---
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Mahiron-hq/hq-watchman/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Mahiron-hq/hq-watchman/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Docker-555?style=flat-square)](#install)
-[![Rust](https://img.shields.io/badge/Rust-1.99-555?style=flat-square)](https://www.rust-lang.org/)
+<p align="center">
+<b>Telegram bot that tells its owner about GitHub, Steam guide and Steam game events</b><br>
+<b>Telegram-бот, который сообщает владельцу о событиях GitHub, руководств и игр Steam</b>
+</p>
 
-### [Releases](https://github.com/Mahiron-hq/hq-watchman/releases)
+<p align="center">
+<a href="https://github.com/Mahiron-hq/hq-watchman/releases/latest"><img src="https://img.shields.io/github/v/release/Mahiron-hq/hq-watchman?style=flat-square" alt="Release"></a>
+<a href="https://github.com/Mahiron-hq/hq-watchman/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Mahiron-hq/hq-watchman/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-green?style=flat-square" alt="License"></a>
+<a href="#install"><img src="https://img.shields.io/badge/platform-Linux%20%7C%20Docker-555?style=flat-square" alt="Platform"></a>
+<a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-1.99-orange?style=flat-square" alt="Rust"></a>
+</p>
 
-**[English](#english)** | **[Русский](#русский)**
+<p align="center">
+<a href="https://github.com/Mahiron-hq/hq-watchman/releases/latest"><img src="https://img.shields.io/badge/Download-latest-blue?style=for-the-badge" alt="Download"></a>
+</p>
+
+<p align="center">
+<b><a href="#english">English</a></b> · <b><a href="#русский">Русский</a></b>
+</p>
 
 </div>
 
 ---
 
-| | |
-|---|---|
-| Platform | Bot: Linux x86_64/arm64 (Docker or systemd), Windows x64. Setup app: Windows, macOS, Linux |
-| Version | 0.1.3 |
-| License | GPL-3.0-or-later |
-| Languages | Bot messages in Russian, docs in English and Russian |
-
 ## English
 
-HQ Watchman is a self-hosted Telegram bot for one person. It sends the owner private messages about activity in their GitHub repositories, comments under their Steam guides and updates of chosen Steam games. Nobody else can control it or learn anything about it.
+HQ Watchman is a self-hosted Telegram bot for one person. It sends the owner private messages about activity in their GitHub repositories, comments under their Steam guides and updates of chosen Steam games. Nobody else can control it or learn anything about it. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ### Contents
 
-1. [Features](#features)
-2. [Install without a console](#install-without-a-console)
-3. [Install](#install)
-4. [Usage](#usage)
-5. [Build from source](#build-from-source)
-6. [Security](#security)
-7. [Changelog](#changelog)
+- [Features](#features)
+- [Install without a console](#install-without-a-console)
+- [Install](#install)
+- [Usage](#usage)
+- [Privacy](#privacy)
+- [Build from source](#build-from-source)
 
 ### Features
 
@@ -65,10 +69,7 @@ HQ Watchman is a self-hosted Telegram bot for one person. It sends the owner pri
 5. Add games by name, pick language, time zone and quiet hours.
 6. Press **Install**: the app checks the signature of the release files, sets everything up and checks that the bot works.
 
-<p align="center">
-  <img src="docs/images/setup-wizard.png" width="49%" alt="Setup wizard">
-  <img src="docs/images/setup-games.png" width="49%" alt="Games in the setup app">
-</p>
+<a href="docs/images/setup-wizard.webp"><img src="docs/images/setup-wizard.webp" width="400" alt="Setup wizard"></a> <a href="docs/images/setup-games.webp"><img src="docs/images/setup-games.webp" width="400" alt="Games in the setup app"></a>
 
 Later the same app changes settings, shows logs, updates the bot with automatic rollback, backs up and restores the database and removes the bot. Download it from [Releases](https://github.com/Mahiron-hq/hq-watchman/releases); details in [docs/install.en.md](docs/install.en.md).
 
@@ -97,6 +98,10 @@ Manual installation on a Linux server with Docker: [docs/install.en.md](docs/ins
 
 Repositories and guides are picked up automatically. Games, event types and delivery are changed in `/settings`.
 
+### Privacy
+
+HQ Watchman runs on your own server, and its data stays there: the settings, the event queue and what it has already seen are kept in its SQLite database. The bot talks only to Telegram, GitHub and Steam and sends no telemetry. The setup app connects only to your server and to GitHub, Telegram and Steam for the steps above, and does not save passwords. Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
+
 ### Build from source
 
 Requires Rust 1.99 (pinned in `rust-toolchain.toml`).
@@ -110,27 +115,20 @@ cd setup && cargo build --release --locked
 
 Queries are checked at compile time against the `.sqlx` data in the repository, so no database is needed to build. On Linux the setup app needs the fontconfig, xkbcommon and Wayland/X11 development packages. Design notes: [docs/design.md](docs/design.md).
 
-### Security
-
-Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
-
-### Changelog
-
-See [CHANGELOG.md](CHANGELOG.md).
+---
 
 ## Русский
 
-HQ Watchman – Telegram-бот для одного человека, который работает на своём сервере. Он пишет владельцу в личные сообщения о событиях в его репозиториях GitHub, о комментариях под его руководствами Steam и об обновлениях выбранных игр Steam. Никто другой не может им управлять или что-то о нём узнать.
+HQ Watchman – Telegram-бот для одного человека, который работает на своём сервере. Он пишет владельцу в личные сообщения о событиях в его репозиториях GitHub, о комментариях под его руководствами Steam и об обновлениях выбранных игр Steam. Никто другой не может им управлять или что-то о нём узнать. История изменений: [CHANGELOG.md](CHANGELOG.md).
 
 ### Содержание
 
-1. [Возможности](#возможности)
-2. [Установка без консоли](#установка-без-консоли)
-3. [Установка](#установка)
-4. [Использование](#использование)
-5. [Сборка из исходников](#сборка-из-исходников)
-6. [Безопасность](#безопасность)
-7. [Изменения](#изменения)
+- [Возможности](#возможности)
+- [Установка без консоли](#установка-без-консоли)
+- [Установка](#установка)
+- [Использование](#использование)
+- [Конфиденциальность](#конфиденциальность)
+- [Сборка из исходников](#сборка-из-исходников)
 
 ### Возможности
 
@@ -157,10 +155,7 @@ HQ Watchman – Telegram-бот для одного человека, котор
 5. Добавьте игры по названию, выберите язык, часовой пояс и тихие часы.
 6. Нажмите **Установить**: программа проверит подпись файлов релиза, всё настроит и проверит работу бота.
 
-<p align="center">
-  <img src="docs/images/setup-wizard.png" width="49%" alt="Мастер установки">
-  <img src="docs/images/setup-timezone.png" width="49%" alt="Настройки в программе установки">
-</p>
+<a href="docs/images/setup-wizard.webp"><img src="docs/images/setup-wizard.webp" width="400" alt="Мастер установки"></a> <a href="docs/images/setup-timezone.webp"><img src="docs/images/setup-timezone.webp" width="400" alt="Настройки в программе установки"></a>
 
 Потом та же программа меняет настройки, показывает журнал, обновляет бота с автоматическим откатом, делает и восстанавливает резервную копию базы и удаляет бота. Скачать: [Releases](https://github.com/Mahiron-hq/hq-watchman/releases); подробности в [docs/install.ru.md](docs/install.ru.md).
 
@@ -189,6 +184,10 @@ HQ Watchman – Telegram-бот для одного человека, котор
 
 Репозитории и руководства подключаются сами. Игры, типы событий и доставка меняются в `/settings`.
 
+### Конфиденциальность
+
+HQ Watchman работает на вашем собственном сервере, и его данные остаются там: настройки, очередь событий и то, что он уже видел, хранятся в его базе SQLite. Бот обращается только к Telegram, GitHub и Steam и не отправляет телеметрию. Программа установки подключается только к вашему серверу, а также к GitHub, Telegram и Steam для шагов выше, и не сохраняет пароли. Об уязвимостях сообщайте закрыто, см. [SECURITY.md](SECURITY.md).
+
 ### Сборка из исходников
 
 Нужен Rust 1.99 (закреплён в `rust-toolchain.toml`).
@@ -202,24 +201,16 @@ cd setup && cargo build --release --locked
 
 Запросы к базе проверяются при компиляции по данным `.sqlx` из репозитория, поэтому база для сборки не нужна. На Linux программе установки нужны пакеты разработки fontconfig, xkbcommon и Wayland/X11. Заметки об устройстве: [docs/design.md](docs/design.md).
 
-### Безопасность
+---
 
-Об уязвимостях сообщайте закрыто, см. [SECURITY.md](SECURITY.md).
+## License / Лицензия
 
-### Изменения
-
-См. [CHANGELOG.md](CHANGELOG.md).
+- Code / Код: [GPL-3.0-or-later](LICENSE)
 
 ---
 
-## License
-
-GPL-3.0-or-later, see [LICENSE](LICENSE).
-
 <div align="center">
-
-Copyright © 2026 Lev Burmistrov (Mahiron-hq)
+<sub>Copyright © 2026 Lev Burmistrov (Mahiron-hq)</sub>
 <br>
-Mahiron.HQ@protonmail.com | t.me/mahiron_hq
-
+<sub>Mahiron.HQ@protonmail.com | <a href="https://t.me/mahiron_hq">t.me/mahiron_hq</a></sub>
 </div>
