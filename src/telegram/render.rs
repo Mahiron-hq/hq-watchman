@@ -122,6 +122,76 @@ fn headline(source: Source, title: &str) -> String {
     format!("<b>{prefix} · {}</b>", escape_html(title))
 }
 
+fn ci_title(failed: bool) -> &'static str {
+    if failed {
+        crate::tr!("CI упал", "CI failed")
+    } else {
+        crate::tr!("CI снова зелёный", "CI is green again")
+    }
+}
+
+fn ci_trigger(trigger: &str) -> String {
+    match trigger {
+        "schedule" => crate::tr!("по расписанию", "schedule").to_owned(),
+        "workflow_dispatch" => crate::tr!("вручную", "manual").to_owned(),
+        "workflow_call" | "workflow_run" => {
+            crate::tr!("из другого workflow", "another workflow").to_owned()
+        }
+        other => other.to_owned(),
+    }
+}
+
+/// CI fields shared by the message and the digest file, without the commit line.
+fn ci_fields(body: &Body) -> Fields {
+    let mut f: Fields = Vec::new();
+    if let Body::CiRun {
+        workflow,
+        branch,
+        tag,
+        trigger,
+        attempt,
+        failed,
+        conclusion,
+        jobs,
+        ..
+    } = body
+    {
+        f.push(("Workflow", workflow.clone()));
+        f.push((
+            if *tag {
+                crate::tr!("Тег", "Tag")
+            } else {
+                crate::tr!("Ветка", "Branch")
+            },
+            branch.clone(),
+        ));
+        f.push((crate::tr!("Запуск", "Trigger"), ci_trigger(trigger)));
+        if *attempt > 1 {
+            f.push((crate::tr!("Попытка", "Attempt"), attempt.to_string()));
+        }
+        if *failed {
+            f.push((
+                crate::tr!("Итог", "Result"),
+                match conclusion.as_str() {
+                    "timed_out" => crate::tr!("превышено время", "timed out"),
+                    "startup_failure" => crate::tr!("не запустился", "startup failure"),
+                    _ => crate::tr!("ошибка", "failure"),
+                }
+                .to_owned(),
+            ));
+            f.push((
+                crate::tr!("Упавшие задания", "Failed jobs"),
+                match jobs {
+                    Some(list) if !list.is_empty() => list.join(", "),
+                    Some(_) => crate::tr!("нет данных", "none listed").to_owned(),
+                    None => crate::tr!("не удалось получить", "could not be read").to_owned(),
+                },
+            ));
+        }
+    }
+    f
+}
+
 pub fn view(source: Source, body: &Body) -> View {
     let tag = source.hashtag();
     match body {
@@ -452,6 +522,37 @@ pub fn view(source: Source, body: &Body) -> View {
                 ),
             }
         }
+        Body::CiRun {
+            repo,
+            sha,
+            commit,
+            failed,
+            url,
+            ..
+        } => {
+            let mut head = headline(source, ci_title(*failed));
+            code_field(&mut head, crate::tr!("Репозиторий", "Repository"), repo);
+            for (label, value) in ci_fields(body) {
+                field(&mut head, label, &value);
+            }
+            let _ = write!(
+                head,
+                "
+{}: <code>{}</code> {}",
+                crate::tr!("Коммит", "Commit"),
+                escape_html(sha),
+                external_html(commit)
+            );
+            View {
+                head,
+                text: None,
+                tail: format!(
+                    "{}
+{tag}",
+                    link(url, crate::tr!("Открыть запуск", "Open the run"))
+                ),
+            }
+        }
         Body::Service { title, text } => {
             let mut head = headline(Source::Bot, title);
             let _ = write!(head, "\n{}", external_html(text));
@@ -678,6 +779,20 @@ fn md_fields(body: &Body) -> (Fields, Option<&str>, Fields) {
                 .into(),
             ));
             links.push((crate::tr!("Страница DLC", "DLC page"), store_url.clone()));
+        }
+        Body::CiRun {
+            repo,
+            sha,
+            commit,
+            failed,
+            url,
+            ..
+        } => {
+            f.push((crate::tr!("Событие", "Event"), ci_title(*failed).to_owned()));
+            f.push((crate::tr!("Репозиторий", "Repository"), repo.clone()));
+            f.extend(ci_fields(body));
+            f.push((crate::tr!("Коммит", "Commit"), format!("{sha} {commit}")));
+            links.push((crate::tr!("Ссылка", "Link"), url.clone()));
         }
         Body::Service { title, text: t } => {
             f.push((crate::tr!("Событие", "Event"), title.clone()));
@@ -971,5 +1086,42 @@ mod tests {
         let parts = split_parts(&md, 80);
         assert!(parts.len() >= 2);
         assert_eq!(parts.concat(), md);
+    }
+
+    fn ci(failed: bool, jobs: Option<Vec<String>>) -> Body {
+        Body::CiRun {
+            repo: "a/b".into(),
+            workflow: "CI".into(),
+            branch: "main".into(),
+            tag: false,
+            trigger: "schedule".into(),
+            sha: "abcdef1".into(),
+            commit: "Fix <b>".into(),
+            attempt: 1,
+            failed,
+            conclusion: if failed { "failure" } else { "success" }.into(),
+            jobs,
+            url: "https://github.com/a/b/actions/runs/1".into(),
+        }
+    }
+
+    #[test]
+    fn ci_views() {
+        let html = view(
+            Source::Github,
+            &ci(true, Some(vec!["deny".into(), "setup-deny".into()])),
+        )
+        .html();
+        assert!(html.contains("CI"));
+        assert!(html.contains("deny, setup-deny"));
+        assert!(html.contains("<code>abcdef1</code>"));
+        assert!(html.contains("Fix &lt;b&gt;"));
+        assert!(html.contains("href=\"https://github.com/a/b/actions/runs/1\""));
+        let html = view(Source::Github, &ci(true, None)).html();
+        assert!(html.contains(crate::tr!("не удалось получить", "could not be read")));
+        let html = view(Source::Github, &ci(false, None)).html();
+        assert!(!html.contains(crate::tr!("Упавшие задания", "Failed jobs")));
+        let md = md_entry(&ci(true, Some(vec!["deny".into()])), 100);
+        assert!(md.contains("deny") && md.contains("abcdef1"));
     }
 }

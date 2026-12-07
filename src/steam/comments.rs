@@ -129,11 +129,7 @@ pub fn parse_guides_page(html: &str) -> Result<(Vec<ParsedGuide>, Option<usize>)
             .next()
             .map(element_text)
             .ok_or(ParseError::Missing("guide title"))?;
-        let game = item
-            .select(&app_sel)
-            .next()
-            .map(element_text)
-            .unwrap_or_default();
+        let game = item.select(&app_sel).next().map_or_default(element_text);
         out.push(ParsedGuide {
             id,
             title: text::clean_line(&title, 300),

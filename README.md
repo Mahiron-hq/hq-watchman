@@ -16,7 +16,7 @@
 <a href="https://github.com/Mahiron-hq/hq-watchman/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Mahiron-hq/hq-watchman/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-green?style=flat-square" alt="License"></a>
 <a href="#install"><img src="https://img.shields.io/badge/platform-Linux%20%7C%20Docker-555?style=flat-square" alt="Platform"></a>
-<a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-1.99-orange?style=flat-square" alt="Rust"></a>
+<a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-1.100-orange?style=flat-square" alt="Rust"></a>
 </p>
 
 <p align="center">
@@ -46,7 +46,7 @@ HQ Watchman is a self-hosted Telegram bot for one person. It sends the owner pri
 
 ### Features
 
-- **GitHub** through a read-only GitHub App on all repositories, including private and future ones: new issues, pull requests and discussions, comments (new, edited, deleted), reviews, line comments, commit comments, new repositories. Your own actions and bots are filtered out. Missed webhooks are redelivered from the GitHub delivery log.
+- **GitHub** through a read-only GitHub App on all repositories, including private and future ones: new issues, pull requests and discussions, comments (new, edited, deleted), reviews, line comments, commit comments, new repositories, failed CI runs on the default branch and tags (and a notice when CI is green again). Your own actions and bots are filtered out. Missed webhooks are redelivered from the GitHub delivery log.
 - **Steam guides** of one profile: new and deleted comments with the full text, new and removed guides. A deletion is reported only after two complete reads.
 - **Steam games**: public build changes, beta branches, DLC (soundtracks excluded), news and patch notes from the developer feed. A build and its patch note arrive as one thread.
 - **Delivery**: queue in SQLite, nothing is lost on restart, no duplicates. Long texts come as a Markdown file, bursts as one digest. Quiet hours with silent messages, pause with automatic resume.
@@ -104,12 +104,12 @@ HQ Watchman runs on your own server, and its data stays there: the settings, the
 
 ### Build from source
 
-Requires Rust 1.99 (pinned in `rust-toolchain.toml`).
+Requires Rust 1.100 (pinned in `rust-toolchain.toml`).
 
 ```sh
 cargo build --release --locked
 cargo test --locked
-docker build -t hq-watchman:0.1.3 .
+docker build -t hq-watchman:0.2.0 .
 cd setup && cargo build --release --locked
 ```
 
@@ -132,7 +132,7 @@ HQ Watchman – Telegram-бот для одного человека, котор
 
 ### Возможности
 
-- **GitHub** через GitHub App только на чтение на всех репозиториях, включая приватные и будущие: новые Issue, Pull Request и обсуждения, комментарии (новые, изменённые, удалённые), ревью, комментарии к коду, комментарии к коммитам, новые репозитории. Ваши собственные действия и боты отфильтрованы. Пропущенные вебхуки запрашиваются повторно из журнала доставок GitHub.
+- **GitHub** через GitHub App только на чтение на всех репозиториях, включая приватные и будущие: новые Issue, Pull Request и обсуждения, комментарии (новые, изменённые, удалённые), ревью, комментарии к коду, комментарии к коммитам, новые репозитории, падения CI на основной ветке и в тегах (и сообщение, когда CI снова зелёный). Ваши собственные действия и боты отфильтрованы. Пропущенные вебхуки запрашиваются повторно из журнала доставок GitHub.
 - **Руководства Steam** одного профиля: новые и удалённые комментарии с полным текстом, новые и пропавшие руководства. Об удалении бот сообщает только после двух полных чтений.
 - **Игры Steam**: смена билда ветки public, бета-ветки, DLC (без саундтреков), новости и патчноуты из канала разработчика. Билд и его патчноут приходят одной веткой сообщений.
 - **Доставка**: очередь в SQLite, при перезапуске ничего не теряется и не дублируется. Длинные тексты приходят файлом Markdown, всплески событий одним дайджестом. Тихие часы с беззвучными сообщениями, пауза с автоматическим снятием.
@@ -190,12 +190,12 @@ HQ Watchman работает на вашем собственном сервер
 
 ### Сборка из исходников
 
-Нужен Rust 1.99 (закреплён в `rust-toolchain.toml`).
+Нужен Rust 1.100 (закреплён в `rust-toolchain.toml`).
 
 ```sh
 cargo build --release --locked
 cargo test --locked
-docker build -t hq-watchman:0.1.3 .
+docker build -t hq-watchman:0.2.0 .
 cd setup && cargo build --release --locked
 ```
 

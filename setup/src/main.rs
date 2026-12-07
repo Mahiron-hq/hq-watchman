@@ -412,8 +412,7 @@ fn fmt_offset(secs: i32) -> String {
 
 fn offset_label(name: &str) -> String {
     jiff::tz::TimeZone::get(name.trim())
-        .map(|tz| fmt_offset(tz.to_offset(jiff::Timestamp::now()).seconds()))
-        .unwrap_or_default()
+        .map_or_default(|tz| fmt_offset(tz.to_offset(jiff::Timestamp::now()).seconds()))
 }
 
 fn zone_model(zones: &[(String, i32)], filter: &str) -> ModelRc<Zone> {
@@ -1403,6 +1402,7 @@ fn toggle_rows(m: &Managed) -> Vec<ToggleRow> {
             tr!("Новые репозитории", "New repositories"),
             g.repositories,
         ),
+        ("gh.ci", tr!("Падения CI", "CI failures"), g.ci),
         (
             "gh.edits",
             tr!("Изменения комментариев", "Comment edits"),
@@ -1590,14 +1590,11 @@ async fn load_managed(c: &Ctx) -> Result<()> {
         (v, text)
     };
     let settings: Settings = serde_json::from_value(v["settings"].clone())?;
-    let repos: Vec<String> = v["repos"]
-        .as_array()
-        .map(|a| {
-            a.iter()
-                .filter_map(|r| r["name"].as_str().map(str::to_owned))
-                .collect()
-        })
-        .unwrap_or_default();
+    let repos: Vec<String> = v["repos"].as_array().map_or_default(|a| {
+        a.iter()
+            .filter_map(|r| r["name"].as_str().map(str::to_owned))
+            .collect()
+    });
     {
         let mut st = lock(&c.st);
         st.managed.settings = settings;

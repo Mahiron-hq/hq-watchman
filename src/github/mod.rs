@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! GitHub App client: JWT, installation tokens, repositories and deliveries.
 
+pub mod ci;
 pub mod payload;
 pub mod poll;
 pub mod reconcile;
@@ -336,6 +337,70 @@ impl GithubApi {
         )
         .await?;
         Ok(())
+    }
+
+    /// Whether `name` is a tag of the repository. Callers validate both names first.
+    pub async fn is_tag(&self, installation: u64, repo: &str, name: &str) -> Result<bool, GhError> {
+        let token = self.installation_token(installation).await?;
+        match self
+            .call(
+                Method::GET,
+                &format!("/repos/{repo}/git/ref/tags/{name}"),
+                &token,
+                None,
+            )
+            .await
+        {
+            Ok(_) => Ok(true),
+            Err(GhError::Forbidden(s)) if s == 404 => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Names of the failed jobs of one run attempt.
+    pub async fn failed_jobs(
+        &self,
+        installation: u64,
+        repo: &str,
+        run_id: u64,
+        attempt: u64,
+    ) -> Result<Vec<String>, GhError> {
+        #[derive(Deserialize)]
+        struct Job {
+            #[serde(default)]
+            name: String,
+            #[serde(default)]
+            conclusion: Option<String>,
+        }
+        #[derive(Deserialize)]
+        struct Jobs {
+            #[serde(default)]
+            jobs: Vec<Job>,
+        }
+        let token = self.installation_token(installation).await?;
+        let (_, body) = self
+            .call(
+                Method::GET,
+                &format!(
+                    "/repos/{repo}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"
+                ),
+                &token,
+                None,
+            )
+            .await?;
+        let list: Jobs =
+            serde_json::from_slice(&body).map_err(|e| GhError::Other(format!("bad JSON: {e}")))?;
+        Ok(list
+            .jobs
+            .into_iter()
+            .filter(|j| {
+                matches!(
+                    j.conclusion.as_deref(),
+                    Some("failure" | "timed_out" | "startup_failure")
+                )
+            })
+            .map(|j| crate::text::clean_line(&j.name, 100))
+            .collect())
     }
 }
 

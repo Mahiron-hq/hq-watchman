@@ -26,7 +26,7 @@ pub async fn refresh_installations(app: &App) -> Result<(), GhError> {
         .into_iter()
         .filter(|i| i.account.as_ref().is_some_and(|a| a.id == admin))
         .filter_map(|i| {
-            let login = i.account.map(|a| a.login).unwrap_or_default();
+            let login = i.account.map_or_default(|a| a.login);
             Some((
                 i64::try_from(i.id).ok()?,
                 crate::text::clean_line(&login, 60),

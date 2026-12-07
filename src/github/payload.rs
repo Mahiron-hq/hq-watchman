@@ -29,6 +29,8 @@ struct Repo {
     #[serde(default)]
     private: bool,
     owner: User,
+    #[serde(default)]
+    default_branch: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -96,7 +98,39 @@ struct ShortRepo {
 }
 
 #[derive(Debug, Deserialize)]
+struct HeadCommit {
+    #[serde(default)]
+    message: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkflowRun {
+    id: u64,
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
+    head_branch: Option<String>,
+    #[serde(default)]
+    head_sha: String,
+    #[serde(default)]
+    event: String,
+    #[serde(default)]
+    conclusion: Option<String>,
+    workflow_id: u64,
+    run_number: u64,
+    #[serde(default = "first_attempt")]
+    run_attempt: u64,
+    #[serde(default)]
+    head_commit: Option<HeadCommit>,
+}
+
+fn first_attempt() -> u64 {
+    1
+}
+
+#[derive(Debug, Deserialize)]
 struct Full {
+    workflow_run: Option<WorkflowRun>,
     issue: Option<Item>,
     pull_request: Option<Item>,
     discussion: Option<Item>,
@@ -115,9 +149,31 @@ pub struct Context<'a> {
     pub known_installations: &'a [i64],
 }
 
+/// A finished workflow run that may need a CI notice; the caller decides with stored state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CiRun {
+    pub installation_id: i64,
+    pub repo_id: u64,
+    pub repo: String,
+    pub workflow_id: u64,
+    pub workflow: String,
+    pub branch: String,
+    pub on_default: bool,
+    pub trigger: String,
+    pub sha: String,
+    pub commit: String,
+    pub run_id: u64,
+    pub run_number: u64,
+    pub attempt: u64,
+    pub failed: bool,
+    pub conclusion: String,
+    pub url: String,
+}
+
 #[derive(Debug, Default)]
 pub struct Outcome {
     pub events: Vec<Event>,
+    pub ci: Option<CiRun>,
     pub repos_added: Vec<RepoRow>,
     pub repos_removed: Vec<i64>,
     pub installation_changed: bool,
@@ -176,6 +232,7 @@ pub fn parse(event: &str, body: &[u8], ctx: &Context<'_>) -> Result<Outcome, Pay
             | "discussion_comment"
             | "installation_repositories"
             | "installation"
+            | "workflow_run"
     ) {
         out.ignored = Some("event type not tracked");
         return Ok(out);
@@ -278,6 +335,17 @@ pub fn parse(event: &str, body: &[u8], ctx: &Context<'_>) -> Result<Outcome, Pay
     }
     if inst.account.as_ref().is_some_and(|a| a.id != repo.owner.id) {
         out.ignored = Some("repository owner does not match installation");
+        return Ok(out);
+    }
+    if event == "workflow_run" {
+        // Runs started by the admin or by bots still matter, so no sender filter here.
+        out.ci = ci_run(
+            action,
+            full.workflow_run.as_ref(),
+            repo,
+            inst_id,
+            &mut out.ignored,
+        )?;
         return Ok(out);
     }
     let sender = env
@@ -545,6 +613,72 @@ pub fn parse(event: &str, body: &[u8], ctx: &Context<'_>) -> Result<Outcome, Pay
     Ok(out)
 }
 
+fn valid_branch(b: &str) -> bool {
+    !b.is_empty()
+        && b.len() <= 200
+        && !b.starts_with('/')
+        && !b.contains("..")
+        && b.bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-' | b'/' | b'+'))
+}
+
+fn ci_run(
+    action: &str,
+    run: Option<&WorkflowRun>,
+    repo: &Repo,
+    installation_id: i64,
+    ignored: &mut Option<&'static str>,
+) -> Result<Option<CiRun>, PayloadError> {
+    if action != "completed" {
+        *ignored = Some("workflow run not finished");
+        return Ok(None);
+    }
+    let run = run.ok_or_else(|| PayloadError("no workflow run".into()))?;
+    let conclusion = run.conclusion.as_deref().unwrap_or("");
+    let failed = match conclusion {
+        "failure" | "timed_out" | "startup_failure" => true,
+        "success" => false,
+        _ => {
+            *ignored = Some("workflow run conclusion not tracked");
+            return Ok(None);
+        }
+    };
+    if run.event.starts_with("pull_request") {
+        *ignored = Some("pull request run");
+        return Ok(None);
+    }
+    let Some(branch) = run.head_branch.as_deref().filter(|b| valid_branch(b)) else {
+        *ignored = Some("workflow run without a usable branch");
+        return Ok(None);
+    };
+    let sha = &run.head_sha;
+    if sha.len() < 7 || sha.len() > 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(PayloadError("bad head sha".into()));
+    }
+    let message = run.head_commit.as_ref().map_or("", |c| c.message.as_str());
+    Ok(Some(CiRun {
+        installation_id,
+        repo_id: repo.id,
+        repo: repo.full_name.clone(),
+        workflow_id: run.workflow_id,
+        workflow: text::clean_line(run.name.as_deref().unwrap_or("workflow"), 100),
+        branch: branch.to_owned(),
+        on_default: branch == repo.default_branch,
+        trigger: text::clean_line(&run.event, 40),
+        sha: sha.get(..7).unwrap_or(sha).to_ascii_lowercase(),
+        commit: text::clean_line(message.lines().next().unwrap_or(""), MAX_TITLE),
+        run_id: run.id,
+        run_number: run.run_number,
+        attempt: run.run_attempt.max(1),
+        failed,
+        conclusion: conclusion.to_owned(),
+        url: format!(
+            "https://github.com/{}/actions/runs/{}",
+            repo.full_name, run.id
+        ),
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -757,5 +891,69 @@ mod tests {
             let o = GithubOptions::default();
             let _ = parse(&event, &body, &ctx(&o));
         }
+    }
+
+    fn workflow_run(
+        action: &str,
+        event: &str,
+        branch: &str,
+        conclusion: &str,
+        sender: u64,
+    ) -> String {
+        format!(
+            r#"{{"action":"{action}","installation":{{"id":42,"account":{{"id":{ADMIN},"login":"admin"}}}},
+                "repository":{{"id":7,"full_name":"admin/repo","private":false,"default_branch":"main","owner":{{"id":{ADMIN},"login":"admin"}}}},
+                "sender":{{"id":{sender},"login":"x","type":"User"}},
+                "workflow_run":{{"id":555,"name":"CI","head_branch":"{branch}","head_sha":"ABCDEF1234567890","event":"{event}",
+                "conclusion":"{conclusion}","workflow_id":9,"run_number":12,"run_attempt":2,
+                "head_commit":{{"message":"Update deps\n\nlong body"}}}}}}"#
+        )
+    }
+
+    #[test]
+    fn workflow_run_failure_on_default_branch() {
+        let o = GithubOptions::default();
+        let body = workflow_run("completed", "schedule", "main", "failure", ADMIN);
+        let out = parse("workflow_run", body.as_bytes(), &ctx(&o)).unwrap();
+        assert!(out.events.is_empty());
+        let run = out.ci.unwrap();
+        assert!(run.failed && run.on_default);
+        assert_eq!(run.installation_id, 42);
+        assert_eq!(run.repo, "admin/repo");
+        assert_eq!(run.sha, "abcdef1");
+        assert_eq!(run.commit, "Update deps");
+        assert_eq!(run.attempt, 2);
+        assert_eq!(run.trigger, "schedule");
+        assert_eq!(run.url, "https://github.com/admin/repo/actions/runs/555");
+    }
+
+    #[test]
+    fn workflow_run_filters() {
+        let o = GithubOptions::default();
+        let ci = |action: &str, event: &str, branch: &str, conclusion: &str| {
+            let body = workflow_run(action, event, branch, conclusion, 5);
+            parse("workflow_run", body.as_bytes(), &ctx(&o)).unwrap().ci
+        };
+        assert!(ci("completed", "push", "main", "success").is_some_and(|r| !r.failed));
+        assert!(ci("completed", "push", "main", "timed_out").is_some_and(|r| r.failed));
+        assert!(ci("completed", "push", "main", "startup_failure").is_some_and(|r| r.failed));
+        assert!(ci("completed", "push", "v1.0.0", "failure").is_some_and(|r| !r.on_default));
+        assert!(ci("completed", "push", "main", "cancelled").is_none());
+        assert!(ci("completed", "push", "main", "skipped").is_none());
+        assert!(ci("requested", "push", "main", "failure").is_none());
+        assert!(ci("in_progress", "push", "main", "failure").is_none());
+        assert!(ci("completed", "pull_request", "main", "failure").is_none());
+        assert!(ci("completed", "pull_request_target", "main", "failure").is_none());
+        assert!(ci("completed", "push", "../x", "failure").is_none());
+        assert!(ci("completed", "push", "a b", "failure").is_none());
+    }
+
+    #[test]
+    fn workflow_run_needs_known_installation() {
+        let o = GithubOptions::default();
+        let body = workflow_run("completed", "push", "main", "failure", 5)
+            .replace("\"id\":42", "\"id\":43");
+        let out = parse("workflow_run", body.as_bytes(), &ctx(&o)).unwrap();
+        assert!(out.unknown_installation && out.ci.is_none());
     }
 }

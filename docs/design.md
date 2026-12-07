@@ -13,6 +13,7 @@ One async process (tokio). Sources write normalized events (`src/event.rs`) into
 | `github/payload.rs` | Webhook payloads into events, filters (own actions, bots, foreign installations) |
 | `github/mod.rs`, `reconcile.rs` | App JWT, installation tokens, repositories, redelivery of failed deliveries |
 | `github/poll.rs` | Polling mode: payloads read from the App delivery log |
+| `github/ci.rs` | CI notices from `workflow_run`: failures on the default branch and tags, "green again" from the last state per workflow and branch (meta `ci:*`), failed job names |
 | `steam/guides.rs`, `comments.rs` | Guide list (Web API, profile page as fallback), full comment snapshots, HTML parsers |
 | `steam/games.rs`, `cm.rs`, `vdf.rs`, `bbcode.rs` | Builds, branches and DLC from PICS, news and patch notes |
 | `storage.rs` | Schema, migrations, queue, snapshots, cleanup, backups |

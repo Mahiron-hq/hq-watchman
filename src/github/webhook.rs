@@ -328,13 +328,24 @@ pub async fn process(app: &Arc<App>, event: &str, guid: &str, body: &[u8]) -> Re
     if let Some(reason) = outcome.ignored {
         tracing::debug!(delivery = %guid, event = %event, reason, "webhook ignored");
     }
+    let mut events = outcome.events;
+    let mut state = None;
+    if let (Some(run), Some(api)) = (outcome.ci.as_ref(), app.github.as_ref()) {
+        if app.db.has_delivery(guid).await? {
+            return Ok(());
+        }
+        let plan = super::ci::plan(app, api, run).await?;
+        events.extend(plan.events);
+        state = plan.state;
+    }
     let fresh = app
         .db
-        .accept_delivery_with_repos(
+        .accept_delivery_full(
             guid,
-            &outcome.events,
+            &events,
             &outcome.repos_added,
             &outcome.repos_removed,
+            state.as_ref().map(|(k, v)| (k.as_str(), v.as_str())),
         )
         .await?;
     if fresh && outcome.installation_changed {
@@ -345,7 +356,7 @@ pub async fn process(app: &Arc<App>, event: &str, guid: &str, body: &[u8]) -> Re
             }
         });
     }
-    tracing::info!(delivery = %guid, event = %event, events = outcome.events.len(), fresh, "delivery accepted");
+    tracing::info!(delivery = %guid, event = %event, events = events.len(), fresh, "delivery accepted");
     Ok(())
 }
 

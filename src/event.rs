@@ -152,6 +152,21 @@ pub enum Body {
         removed: bool,
         url: String,
     },
+    CiRun {
+        repo: String,
+        workflow: String,
+        branch: String,
+        tag: bool,
+        trigger: String,
+        sha: String,
+        commit: String,
+        attempt: u64,
+        failed: bool,
+        conclusion: String,
+        // None when the job list could not be read.
+        jobs: Option<Vec<String>>,
+        url: String,
+    },
     GuideWatched {
         title: String,
         game: String,
@@ -251,7 +266,8 @@ pub fn group_title(body: &Body) -> String {
     match body {
         Body::GithubComment { repo, .. }
         | Body::GithubItem { repo, .. }
-        | Body::RepoWatched { repo, .. } => repo.clone(),
+        | Body::RepoWatched { repo, .. }
+        | Body::CiRun { repo, .. } => repo.clone(),
         Body::GuideWatched { title, .. } | Body::Service { title, .. } => title.clone(),
         Body::GuideComment { guide, .. } => guide.clone(),
         Body::GameNews { game, .. } | Body::GameBuild { game, .. } | Body::Dlc { game, .. } => {
@@ -265,6 +281,7 @@ pub fn type_title(body: &Body) -> &'static str {
         Body::GithubComment { kind, .. } => kind.title(),
         Body::GithubItem { kind, .. } => kind.title(),
         Body::RepoWatched { .. } => crate::tr!("Репозиторий", "Repository"),
+        Body::CiRun { .. } => "CI",
         Body::GuideWatched { .. } => crate::tr!("Руководство", "Guide"),
         Body::GuideComment { .. } => crate::tr!("Комментарий к руководству", "Guide comment"),
         Body::GameNews { patch: true, .. } => crate::tr!("Патчноут", "Patch notes"),

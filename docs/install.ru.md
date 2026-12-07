@@ -73,8 +73,8 @@
 2. Для режима вебхука создайте секрет (`openssl rand -hex 32`) и случайный сегмент пути (`openssl rand -hex 24`, идёт в `webhook.path`).
 3. Откройте **GitHub → Settings → Developer settings → GitHub Apps → New GitHub App**:
    - **Webhook**: включён. **Webhook URL**: `https://<ваш-домен>/<сегмент пути>` для режима вебхука; для режима опроса любой адрес, который не отвечает, например `https://hq-watchman.invalid/x`. **Webhook secret**: секрет из шага 2 (только для вебхука).
-   - **Repository permissions**, все **Read-only**: Metadata, Issues, Pull requests, Contents, Discussions. Права на запись не давайте никогда.
-   - **Subscribe to events**: Issues, Issue comment, Pull request, Pull request review, Pull request review comment, Commit comment, Discussion, Discussion comment.
+   - **Repository permissions**, все **Read-only**: Metadata, Issues, Pull requests, Contents, Discussions, Actions. Права на запись не давайте никогда.
+   - **Subscribe to events**: Issues, Issue comment, Pull request, Pull request review, Pull request review comment, Commit comment, Discussion, Discussion comment, Workflow run.
    - **Where can this GitHub App be installed?** Only on this account.
 4. Запишите **App ID** (`HQW_GITHUB_APP_ID`), нажмите **Generate a private key** (`HQW_GITHUB_APP_KEY`), затем **Install App** → **All repositories**.
 5. Ваш числовой ID аккаунта GitHub идёт в `HQW_GITHUB_ADMIN_ID`: `curl -s https://api.github.com/users/<login> | grep '"id"'` (первый `id`). Ваши собственные действия не присылаются.
@@ -155,6 +155,8 @@ docker compose up -d
 ```
 
 Миграции базы выполняются автоматически при запуске, перед миграцией делается резервная копия. HQ Watchman Setup делает то же самое и возвращает прежнюю версию, если новая не запустилась.
+
+Уведомлениям о CI (с версии 0.2.0) в GitHub App, созданном до 0.2.0, нужны два изменения: в настройках App добавьте **Repository permissions → Actions: Read-only** и событие **Workflow run**, затем примите новые права на странице установки (**Settings → Applications → Configure**). Без этого всё остальное работает, просто уведомления о CI не приходят.
 
 ## 11. Смена секретов
 

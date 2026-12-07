@@ -73,8 +73,8 @@ The app is private, read-only and installed on all repositories of your account,
 2. For webhook mode, generate a secret (`openssl rand -hex 32`) and a random path segment (`openssl rand -hex 24`, goes to `webhook.path`).
 3. Open **GitHub → Settings → Developer settings → GitHub Apps → New GitHub App**:
    - **Webhook**: active. **Webhook URL**: `https://<your-domain>/<path segment>` for webhook mode; for polling mode any address that does not answer, for example `https://hq-watchman.invalid/x`. **Webhook secret**: the secret from step 2 (webhook mode only).
-   - **Repository permissions**, all **Read-only**: Metadata, Issues, Pull requests, Contents, Discussions. Never grant write access.
-   - **Subscribe to events**: Issues, Issue comment, Pull request, Pull request review, Pull request review comment, Commit comment, Discussion, Discussion comment.
+   - **Repository permissions**, all **Read-only**: Metadata, Issues, Pull requests, Contents, Discussions, Actions. Never grant write access.
+   - **Subscribe to events**: Issues, Issue comment, Pull request, Pull request review, Pull request review comment, Commit comment, Discussion, Discussion comment, Workflow run.
    - **Where can this GitHub App be installed?** Only on this account.
 4. Note the **App ID** (`HQW_GITHUB_APP_ID`), **Generate a private key** (`HQW_GITHUB_APP_KEY`), then **Install App** → **All repositories**.
 5. Your numeric GitHub account ID goes to `HQW_GITHUB_ADMIN_ID`: `curl -s https://api.github.com/users/<login> | grep '"id"'` (the first `id`). Your own actions are never reported.
@@ -155,6 +155,8 @@ docker compose up -d
 ```
 
 Database migrations run automatically at start; a backup is written before any migration. HQ Watchman Setup does the same and goes back to the old version if the new one does not start.
+
+CI notices (0.2.0 and later) need two changes in a GitHub App created before 0.2.0: in the App settings add **Repository permissions → Actions: Read-only** and the **Workflow run** event, then accept the new permissions on the installation page (**Settings → Applications → Configure**). Without this everything else keeps working, CI notices just do not arrive.
 
 ## 11. Changing secrets
 

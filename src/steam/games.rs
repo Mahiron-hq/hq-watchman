@@ -61,22 +61,18 @@ pub fn parse_app_info(text: &str) -> Result<AppInfo> {
     let common = root.get("common");
     let name = common
         .and_then(|c| c.str_at(&["name"]))
-        .map(|n| text::clean_line(n, 200))
-        .unwrap_or_default();
+        .map_or_default(|n| text::clean_line(n, 200));
     let kind = common
         .and_then(|c| c.str_at(&["type"]))
         .unwrap_or_default()
         .to_ascii_lowercase();
-    let dlc_ids = root
-        .str_at(&["extended", "listofdlc"])
-        .map(|s| {
-            s.split(',')
-                .filter_map(|x| x.trim().parse::<u32>().ok())
-                .filter(|&x| x > 0)
-                .take(MAX_DLC)
-                .collect()
-        })
-        .unwrap_or_default();
+    let dlc_ids = root.str_at(&["extended", "listofdlc"]).map_or_default(|s| {
+        s.split(',')
+            .filter_map(|x| x.trim().parse::<u32>().ok())
+            .filter(|&x| x > 0)
+            .take(MAX_DLC)
+            .collect()
+    });
     let mut info = AppInfo {
         name,
         kind,

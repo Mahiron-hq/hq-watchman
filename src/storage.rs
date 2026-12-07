@@ -485,6 +485,19 @@ impl Db {
         upsert: &[RepoRow],
         remove: &[i64],
     ) -> Result<bool> {
+        self.accept_delivery_full(guid, events, upsert, remove, None)
+            .await
+    }
+
+    /// Like `accept_delivery_with_repos`, and also writes one meta value in the same transaction.
+    pub async fn accept_delivery_full(
+        &self,
+        guid: &str,
+        events: &[Event],
+        upsert: &[RepoRow],
+        remove: &[i64],
+        meta: Option<(&str, &str)>,
+    ) -> Result<bool> {
         let now = crate::now();
         let mut tx = self.pool.begin().await?;
         let inserted = sqlx::query!(
@@ -501,6 +514,15 @@ impl Db {
                 insert_event(&mut tx, ev, 0).await?;
             }
             write_repos(&mut tx, upsert, remove).await?;
+            if let Some((key, value)) = meta {
+                sqlx::query!(
+            "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            key,
+            value
+        )
+                .execute(&mut *tx)
+                .await?;
+            }
         }
         tx.commit().await?;
         Ok(inserted)

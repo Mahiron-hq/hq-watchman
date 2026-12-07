@@ -146,6 +146,10 @@ pub fn toggle(s: &mut Settings, key: &str) -> Option<View> {
             g.repositories = !g.repositories;
             View::Github
         }
+        "gh.ci" => {
+            g.ci = !g.ci;
+            View::Github
+        }
         "gh.edits" => {
             g.edits = !g.edits;
             View::Github
@@ -359,6 +363,7 @@ fn github(s: &Settings, avail: Avail) -> (String, Keyboard) {
                 "gh.repos",
             ),
         ],
+        vec![t(g.ci, crate::tr!("Падения CI", "CI failures"), "gh.ci")],
         vec![
             t(g.edits, crate::tr!("Изменения", "Edits"), "gh.edits"),
             t(g.deletes, crate::tr!("Удаления", "Deletions"), "gh.dels"),

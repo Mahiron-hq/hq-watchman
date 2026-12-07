@@ -330,8 +330,7 @@ pub fn backup() -> Result<Vec<u8>> {
 pub fn version() -> String {
     let out = hidden(Command::new(exe()).arg("--version")).output();
     out.ok()
-        .map(|o| String::from_utf8_lossy(&o.stderr).trim().to_owned())
-        .unwrap_or_default()
+        .map_or_default(|o| String::from_utf8_lossy(&o.stderr).trim().to_owned())
 }
 
 const STOP: &str = "Stop-ScheduledTask -TaskName 'HQ Watchman' -ErrorAction SilentlyContinue\nGet-Process hq-watchman -ErrorAction SilentlyContinue | Stop-Process -Force";

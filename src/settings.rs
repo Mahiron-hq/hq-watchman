@@ -47,6 +47,7 @@ pub struct Github {
     pub review_comments: bool,
     pub commit_comments: bool,
     pub repositories: bool,
+    pub ci: bool,
     pub edits: bool,
     pub deletes: bool,
     pub excluded_repos: Vec<String>,
@@ -64,6 +65,7 @@ impl Default for Github {
             review_comments: true,
             commit_comments: true,
             repositories: true,
+            ci: true,
             edits: true,
             deletes: true,
             excluded_repos: Vec::new(),
@@ -374,6 +376,7 @@ impl Settings {
                 on && repo_ok(repo)
             }
             Body::RepoWatched { repo, .. } => g.repositories && repo_ok(repo),
+            Body::CiRun { repo, .. } => g.ci && repo_ok(repo),
             Body::GuideComment { deleted, .. } => {
                 if *deleted {
                     self.guides.deleted_comments
@@ -568,5 +571,12 @@ mod tests {
         let s = Settings::from_json(r#"{"language":"en"}"#).unwrap();
         assert_eq!(s.language, Lang::En);
         assert!(s.github.enabled);
+    }
+
+    #[test]
+    fn ci_setting_defaults_on() {
+        let old = r#"{"github":{"enabled":true,"issues":false}}"#;
+        let s: Settings = serde_json::from_str(old).unwrap();
+        assert!(s.github.ci && !s.github.issues);
     }
 }

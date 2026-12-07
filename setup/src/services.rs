@@ -169,11 +169,13 @@ fn manifest(login: &str, hook_url: &str, redirect: &str) -> serde_json::Value {
             "issues": "read",
             "pull_requests": "read",
             "contents": "read",
-            "discussions": "read"
+            "discussions": "read",
+            "actions": "read"
         },
         "default_events": [
             "issues", "issue_comment", "pull_request", "pull_request_review",
-            "pull_request_review_comment", "commit_comment", "discussion", "discussion_comment"
+            "pull_request_review_comment", "commit_comment", "discussion", "discussion_comment",
+            "workflow_run"
         ]
     })
 }
