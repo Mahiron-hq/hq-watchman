@@ -14,13 +14,13 @@
 <p align="center">
 <a href="https://github.com/Mahiron-hq/hq-watchman/releases/latest"><img src="https://img.shields.io/github/v/release/Mahiron-hq/hq-watchman?style=flat-square" alt="Release"></a>
 <a href="https://github.com/Mahiron-hq/hq-watchman/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Mahiron-hq/hq-watchman/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-green?style=flat-square" alt="License"></a>
-<a href="#install"><img src="https://img.shields.io/badge/platform-Linux%20%7C%20Docker-555?style=flat-square" alt="Platform"></a>
-<a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-1.100-orange?style=flat-square" alt="Rust"></a>
+<a href="LICENSE"><img src="assets/badges/license.svg" alt="License"></a>
+<a href="#install"><img src="assets/badges/platform.svg" alt="Platform"></a>
+<a href="https://www.rust-lang.org"><img src="assets/badges/rust.svg" alt="Rust"></a>
 </p>
 
 <p align="center">
-<a href="https://github.com/Mahiron-hq/hq-watchman/releases/latest"><img src="https://img.shields.io/badge/Download-latest-blue?style=for-the-badge" alt="Download"></a>
+<a href="https://github.com/Mahiron-hq/hq-watchman/releases/latest"><img src="assets/badges/download.svg" alt="Download"></a>
 </p>
 
 <p align="center">
