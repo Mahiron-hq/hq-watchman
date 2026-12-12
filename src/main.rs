@@ -171,10 +171,7 @@ fn run(path: PathBuf, env_file: Option<&Path>, log_file: Option<&Path>) -> Resul
     let cfg = Config::load(&path).map_err(|e| format!("{e:#}"))?;
     let file = log_file.map(open_log).transpose()?;
     init_logging(&cfg, file);
-    if rustls::crypto::ring::default_provider()
-        .install_default()
-        .is_err()
-    {
+    if hq_watchman::net::ring_provider().install_default().is_err() {
         return Err("TLS provider already installed".into());
     }
     let rt = runtime()?;

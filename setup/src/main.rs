@@ -2073,7 +2073,7 @@ fn fill_profiles(s: &S) {
 }
 
 fn main() -> Result<()> {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = hq_watchman::net::ring_provider().install_default();
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
@@ -2171,7 +2171,7 @@ mod e2e {
     }
 
     async fn run(target: Target) -> Result<()> {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = hq_watchman::net::ring_provider().install_default();
         let t = ssh::Target {
             host: var("HQW_E2E_HOST"),
             port: var("HQW_E2E_PORT").parse().unwrap_or(22),
@@ -2230,7 +2230,7 @@ mod e2e {
     }
 
     async fn run_windows() -> Result<()> {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = hq_watchman::net::ring_provider().install_default();
         let log: Log = Arc::new(|l| eprintln!("{l}"));
         let bundle = release::Bundle::open(release::folder(var("HQW_E2E_FILES").into())).await?;
         let plan = Plan {

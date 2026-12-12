@@ -389,7 +389,7 @@ fn load_cert(cert: &Path, key: &Path) -> Result<rustls::sign::CertifiedKey> {
     .map_err(|_| anyhow!("bad certificate file"))?;
     let key = rustls_pki_types::PrivateKeyDer::from_pem_file(key)
         .map_err(|_| anyhow!("bad TLS key file"))?;
-    let provider = rustls::crypto::ring::default_provider();
+    let provider = crate::net::ring_provider();
     let signing = provider
         .key_provider
         .load_private_key(key)
@@ -411,12 +411,13 @@ fn tls_acceptor(
     let resolver = Arc::new(CertResolver {
         current: RwLock::new(Arc::new(load_cert(&tls.cert_file, &tls.key_file)?)),
     });
-    let mut server = rustls::ServerConfig::builder_with_provider(Arc::new(
-        rustls::crypto::ring::default_provider(),
-    ))
-    .with_safe_default_protocol_versions()?
-    .with_no_client_auth()
-    .with_cert_resolver(Arc::clone(&resolver) as Arc<dyn rustls::server::ResolvesServerCert>);
+    let mut server =
+        rustls::ServerConfig::builder_with_provider(Arc::new(crate::net::ring_provider()))
+            .with_safe_default_protocol_versions()?
+            .with_no_client_auth()
+            .with_cert_resolver(
+                Arc::clone(&resolver) as Arc<dyn rustls::server::ResolvesServerCert>
+            );
     server.alpn_protocols = vec![b"http/1.1".to_vec()];
     let cancel = app.cancel.clone();
     tokio::spawn(async move {

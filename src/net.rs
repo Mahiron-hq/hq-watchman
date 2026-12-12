@@ -19,6 +19,12 @@ const ALLOWED_HOSTS: &[&str] = &[
 
 pub const DEFAULT_LIMIT: usize = 8 * 1024 * 1024;
 
+/// ring provider; aws-lc-rs is excluded from these builds, so the ring one is the only choice.
+#[allow(deprecated)]
+pub fn ring_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+
 pub fn host_allowed(url: &Url) -> bool {
     url.scheme() == "https"
         && url.port().is_none()
@@ -193,7 +199,7 @@ mod tests {
 
     #[tokio::test]
     async fn errors_never_contain_the_url() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = ring_provider().install_default();
         let token = "123456:SECRETtokenSECRETtokenSECRETtoken12";
         let client = reqwest::Client::builder()
             .connect_timeout(Duration::from_millis(500))
