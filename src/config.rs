@@ -922,10 +922,10 @@ path = "abcdefghijklmnop1234"
         let s = Secrets::from_map(env(&[
             ("HQW_TELEGRAM_TOKEN", tok),
             ("HQW_TELEGRAM_ADMIN_ID", "42"),
-            ("HQW_STEAM_PROFILE_ID", "76561199508874215"),
+            ("HQW_STEAM_PROFILE_ID", "76561197960265729"),
         ]))
         .unwrap();
-        assert_eq!(s.steam_profile_id, Some(76_561_199_508_874_215));
+        assert_eq!(s.steam_profile_id, Some(76_561_197_960_265_729));
     }
 
     #[test]

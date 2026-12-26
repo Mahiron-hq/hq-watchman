@@ -432,8 +432,8 @@ mod tests {
 
     #[test]
     fn xml_values() {
-        let x = "<profile><steamID64>76561199508874215</steamID64><steamID><![CDATA[Name]]></steamID></profile>";
-        assert_eq!(xml_tag(x, "steamID64"), Some("76561199508874215"));
+        let x = "<profile><steamID64>76561197960265729</steamID64><steamID><![CDATA[Name]]></steamID></profile>";
+        assert_eq!(xml_tag(x, "steamID64"), Some("76561197960265729"));
         assert_eq!(xml_tag(x, "steamID"), Some("Name"));
         assert_eq!(xml_tag(x, "none"), None);
     }

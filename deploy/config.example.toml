@@ -31,7 +31,7 @@ threshold = 5                  # 1..1000
 
 [games]
 # First start: Steam AppIDs to watch. Later the list is edited in /settings.
-appids = [572890, 2523120, 588430]
+appids = [440, 570, 620]
 # Only official developer news feeds count.
 news_feeds = ["steam_community_announcements"]
 # A public build and a patch note within this window arrive as one thread.

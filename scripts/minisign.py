@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Minisign keys without a password and prehashed (ED) signatures.
+# Minisign keys and prehashed (ED) signatures.
 # Usage: minisign.py generate <secret> <public> | sign <secret> <file> <trusted comment>
 import base64
 import hashlib

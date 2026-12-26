@@ -29,15 +29,15 @@ A new source is a new module that produces `Event` values.
 
 ## Decisions
 
-**Steam PICS: own minimal client.** The spec prefers a native Rust client. The only maintained crate, `steam-vent`, depends on `rsa` 0.9 (RUSTSEC-2023-0071, Marvin timing attack, no fix), pins `protobuf = 3.5.1`, pulls large generated protocol crates and has low adoption. The bot needs only anonymous logon, `ClientPICSAccessTokenRequest` and `ClientPICSProductInfoRequest`, so `steam/cm.rs` implements this subset over the WebSocket transport of the Steam CM servers (TLS via rustls, messages via `prost`). One short session per check, no credentials. SteamCMD was not needed.
+**Steam PICS: own minimal client.** The only maintained Rust crate, `steam-vent`, depends on `rsa` 0.9 (RUSTSEC-2023-0071, Marvin timing attack, no fix), pins `protobuf = 3.5.1`, pulls large generated protocol crates and has low adoption. The bot needs only anonymous logon, `ClientPICSAccessTokenRequest` and `ClientPICSProductInfoRequest`, so `steam/cm.rs` implements this subset over the WebSocket transport of the Steam CM servers (TLS via rustls, messages via `prost`). One short session per check, no credentials. SteamCMD was not needed.
 
 **Telegram: thin own client** instead of teloxide. Few endpoints are used; an own client keeps the dependency tree small and guarantees that the token, which Telegram puts into the URL, never reaches logs: errors are built without URLs.
 
-**Crypto: `ring`** for HMAC-SHA256 (constant-time `verify`), RS256 JWT signing and hashes, instead of the RustCrypto crates suggested by the spec. `ring` is already required by rustls, so this adds nothing to the tree and avoids the `rsa` crate advisory.
+**Crypto: `ring`** for HMAC-SHA256 (constant-time `verify`), RS256 JWT signing and hashes, instead of the RustCrypto crates. `ring` is already required by rustls, so this adds nothing to the tree and avoids the `rsa` crate advisory.
 
-**Digest window: 20 seconds** (owner decision). The spec asked for a 60 s window and for GitHub notifications within 30 s, which conflict. Every event waits up to 20 s for others; more than 5 events in the window become one digest.
+**Digest window: 20 seconds.** A longer window would delay GitHub notifications beyond 30 s. Every event waits up to 20 s for others; more than 5 events in the window become one digest.
 
-**Links inside external text.** Telegram turns URLs, domains, `@mentions`, `#hashtags`, `$cashtags` and `/commands` in plain text into entities on its own. The bot inserts a zero-width space into such tokens of external text (owner decision), so they stay plain text. Links in messages are built by the bot only, to GitHub and Steam over https.
+**Links inside external text.** Telegram turns URLs, domains, `@mentions`, `#hashtags`, `$cashtags` and `/commands` in plain text into entities on its own. The bot inserts a zero-width space into such tokens of external text, so they stay plain text. Links in messages are built by the bot only, to GitHub and Steam over https.
 
 **Image: `scratch`** with CA certificates, time zone data and a passwd entry copied from the pinned build image. It has no shell and no package manager. The binary is static (musl).
 
